@@ -13,6 +13,8 @@ namespace Scarlet.IO.ImageFormats
     [MagicNumber("XGTL", 0x00)]
     public class XGTL : ImageFormat
     {
+        public const string XGTL_MAGIC = "XGTL";
+
         public string MagicNumber { get; private set; }
         public uint FileSize { get; private set; }
         public uint Width { get; private set; }

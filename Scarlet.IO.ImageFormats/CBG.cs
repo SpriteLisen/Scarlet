@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.IO;
 using System.Drawing;
-
+using System.IO;
+using System.Linq;
+using System.Runtime.Remoting.Messaging;
+using System.Text;
 using Scarlet.Drawing;
 using Scarlet.IO;
 
@@ -23,7 +23,10 @@ namespace Scarlet.IO.ImageFormats
         public uint Unknown0x18 { get; private set; }
         public uint Unknown0x1C { get; private set; }
 
+        public string SubDataMagicNumber { get; private set; }
+
         XGTL xgtlInstance;
+        XTTL xttlInstance;
 
         protected override void OnOpen(EndianBinaryReader reader)
         {
@@ -37,9 +40,25 @@ namespace Scarlet.IO.ImageFormats
             Unknown0x18 = reader.ReadUInt32();
             Unknown0x1C = reader.ReadUInt32();
 
+            // Load sub data magic
+            SubDataMagicNumber = Encoding.ASCII.GetString(reader.ReadBytes(4));
+
             reader.BaseStream.Seek(ImageDataOffset, SeekOrigin.Begin);
-            xgtlInstance = new XGTL();
-            xgtlInstance.Open(reader);
+
+            if (SubDataMagicNumber == XGTL.XGTL_MAGIC)
+            {
+                xgtlInstance = new XGTL();
+                xgtlInstance.Open(reader);
+            }
+            else if (SubDataMagicNumber == XTTL.XTTL_MAGIC)
+            {
+                xttlInstance = new XTTL();
+                xttlInstance.Open(reader);
+            }
+            else
+            {
+                throw new Exception($"Unsupport sub data => {SubDataMagicNumber}");
+            }
         }
 
         public override int GetImageCount()
@@ -54,7 +73,18 @@ namespace Scarlet.IO.ImageFormats
 
         protected override Bitmap OnGetBitmap(int imageIndex, int paletteIndex)
         {
-            return xgtlInstance.GetBitmap();
+            if (SubDataMagicNumber == XGTL.XGTL_MAGIC)
+            {
+                return xgtlInstance.GetBitmap();
+            }
+            else if (SubDataMagicNumber == XTTL.XTTL_MAGIC)
+            {
+                return xttlInstance.GetBitmap();
+            }
+            else
+            {
+                throw new Exception($"Unsupport sub data => {SubDataMagicNumber}");
+            }
         }
     }
 }
